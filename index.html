@@ -31,6 +31,7 @@
         <button type="button" class="tabs-trigger" data-mode="3d" aria-pressed="true">3D cube</button>
         <button type="button" class="tabs-trigger" data-mode="2d" aria-pressed="false">2D map, all sides</button>
       </div>
+      <button type="button" class="btn-outline btn-sm" id="themeBtn" aria-label="Change theme" title="Change theme">Theme: Auto</button>
       <div class="flex gap-1.5" id="viewBtns">
         <button type="button" class="btn-outline btn-sm" id="vReset">Reset</button>
         <button type="button" class="btn-outline btn-sm" id="vBack">Back side</button>
@@ -58,7 +59,7 @@
 
 <main class="mx-auto grid max-w-3xl gap-5 px-3 pb-16 pt-6 sm:px-4">
   <header class="grid gap-3 px-1">
-    <div class="flex items-center justify-between gap-2"><span class="badge-secondary w-fit font-sans">Interactive tutorial</span><span class="flex items-center gap-2"><button type="button" class="btn-outline btn-sm" id="themeBtn" aria-label="Change theme" title="Change theme">Theme: Auto</button><button type="button" class="btn-outline btn-sm hidden" id="installBtn">Install app</button></span></div>
+    <div class="flex items-center justify-between gap-2"><span class="badge-secondary w-fit font-sans">Interactive tutorial</span><button type="button" class="btn-outline btn-sm hidden" id="installBtn">Install app</button></div>
     <h1 class="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">Solve the cube, one step at a time</h1>
     <p class="max-w-prose text-base text-muted-foreground">Scramble the cube, press one button, and a coach solves it in 8 short steps while explaining each move. Copy the moves on your own cube. The lessons below explain why it works.</p>
     <p class="max-w-prose text-xs text-muted-foreground">On iPhone: Share, then Add to Home Screen, to install it as an app.</p>

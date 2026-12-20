@@ -285,7 +285,7 @@
 (function(){
   const btn=document.getElementById('themeBtn'); if(!btn) return;
   const root=document.documentElement, meta=document.querySelector('meta[name="theme-color"]');
-  const order=['auto','light','dark'], label={auto:'Theme: Auto',light:'Theme: Light',dark:'Theme: Dark'};
+  const order=['auto','light','dark'], label={auto:'◐ Auto',light:'☀ Light',dark:'☾ Dark'};
   let mode='auto'; try{ const t=localStorage.getItem('cube-theme'); if(t==='light'||t==='dark') mode=t; }catch(e){}
   function apply(){
     if(mode==='auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme',mode);
