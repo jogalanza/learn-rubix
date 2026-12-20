@@ -10,4 +10,6 @@ Interactive 3x3 Rubik's cube tutorial. Animated 3D SVG cube, a flat 2D map of al
 - `tests.js` run with `node tests.js` (58 checks on moves, loops, demos).
 - `screenshots/` mobile and desktop captures.
 
+Live site: https://jogalanza.github.io/learn-rubix/
+
 Open `index.html` in a browser. It needs network access for the Tailwind CDN and Google Fonts.
