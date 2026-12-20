@@ -1,5 +1,5 @@
 /* Service worker: precache the app shell so it opens offline. Bump VERSION when files change. */
-const VERSION = 'cube-coach-v2';
+const VERSION = 'cube-coach-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'engine.js', 'demos.js', 'coach.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 

@@ -280,3 +280,19 @@
   try { if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
   window.__cube = { S: S, loadDemo: loadDemo, perform: perform, setMode: setMode, scramble: scramble };
 })();
+
+// Theme toggle: Auto (follow system) -> Light -> Dark
+(function(){
+  const btn=document.getElementById('themeBtn'); if(!btn) return;
+  const root=document.documentElement, meta=document.querySelector('meta[name="theme-color"]');
+  const order=['auto','light','dark'], label={auto:'Theme: Auto',light:'Theme: Light',dark:'Theme: Dark'};
+  let mode='auto'; try{ const t=localStorage.getItem('cube-theme'); if(t==='light'||t==='dark') mode=t; }catch(e){}
+  function apply(){
+    if(mode==='auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme',mode);
+    btn.textContent=label[mode];
+    const dark = mode==='dark' || (mode==='auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    if(meta) meta.setAttribute('content', dark?'#0b1220':'#2563eb');
+  }
+  btn.addEventListener('click',()=>{ mode=order[(order.indexOf(mode)+1)%3]; try{ mode==='auto'?localStorage.removeItem('cube-theme'):localStorage.setItem('cube-theme',mode);}catch(e){} apply(); });
+  apply();
+})();

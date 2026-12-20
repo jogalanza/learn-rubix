@@ -6,6 +6,7 @@
 <title>Rubik's cube by principles</title>
 <meta name="claude:search" content="Interactive 3x3 Rubik's cube tutorial with an animated 3D SVG cube and a flat 2D map showing all six sides. Each lesson plays a short animation and explains the idea behind the moves (pieces and homes, undo, loops, triggers, setup and undo) so you can solve layer by layer without memorizing algorithms. A coach solves any scramble step by step. Installable offline app (PWA) styled with Tailwind and shadcn/ui tokens.">
 <meta name="theme-color" content="#2563eb">
+<script>try{var t=localStorage.getItem("cube-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cube Coach">
@@ -57,7 +58,7 @@
 
 <main class="mx-auto grid max-w-3xl gap-5 px-3 pb-16 pt-6 sm:px-4">
   <header class="grid gap-3 px-1">
-    <div class="flex items-center justify-between gap-2"><span class="badge-secondary w-fit font-sans">Interactive tutorial</span><button type="button" class="btn-outline btn-sm hidden" id="installBtn">Install app</button></div>
+    <div class="flex items-center justify-between gap-2"><span class="badge-secondary w-fit font-sans">Interactive tutorial</span><span class="flex items-center gap-2"><button type="button" class="btn-outline btn-sm" id="themeBtn" aria-label="Change theme" title="Change theme">Theme: Auto</button><button type="button" class="btn-outline btn-sm hidden" id="installBtn">Install app</button></span></div>
     <h1 class="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">Solve the cube, one step at a time</h1>
     <p class="max-w-prose text-base text-muted-foreground">Scramble the cube, press one button, and a coach solves it in 8 short steps while explaining each move. Copy the moves on your own cube. The lessons below explain why it works.</p>
     <p class="max-w-prose text-xs text-muted-foreground">On iPhone: Share, then Add to Home Screen, to install it as an app.</p>
