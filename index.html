@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rubik's cube by principles</title>
-<meta name="claude:search" content="Interactive 3x3 Rubik's cube tutorial with an animated 3D SVG cube and a flat 2D map showing all six sides. Each lesson plays a short animation and explains the idea behind the moves (pieces and homes, undo, loops, triggers, setup and undo) so you can solve layer by layer without memorizing algorithms. Styled with Tailwind and shadcn/ui tokens. Includes a free-play move pad.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Interactive 3x3 Rubik's cube tutorial with an animated 3D SVG cube and a flat 2D map showing all six sides. Each lesson plays a short animation and explains the idea behind the moves (pieces and homes, undo, loops, triggers, setup and undo) so you can solve layer by layer without memorizing algorithms. A coach solves any scramble step by step. Installable offline app (PWA) styled with Tailwind and shadcn/ui tokens.">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cube Coach">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 /* shadcn/ui theme tokens (blue). Layout idea: sticky stage card on top, lesson cards scroll beneath. */
 :root{--background:0 0% 100%;--foreground:222.2 84% 4.9%;--card:0 0% 100%;--card-foreground:222.2 84% 4.9%;--primary:221.2 83.2% 53.3%;--primary-foreground:210 40% 98%;--secondary:210 40% 96.1%;--secondary-foreground:222.2 47.4% 11.2%;--muted:210 40% 96.1%;--muted-foreground:215.4 16.3% 46.9%;--accent:210 40% 96.1%;--accent-foreground:222.2 47.4% 11.2%;--border:214.3 31.8% 91.4%;--input:214.3 31.8% 91.4%;--ring:221.2 83.2% 53.3%;--radius:.6rem;color-scheme:light}
@@ -15,47 +19,11 @@
 :root[data-theme="dark"]{--background:222.2 84% 4.9%;--foreground:210 40% 98%;--card:222.2 84% 6.5%;--card-foreground:210 40% 98%;--primary:217.2 91.2% 59.8%;--primary-foreground:222.2 47.4% 11.2%;--secondary:217.2 32.6% 17.5%;--secondary-foreground:210 40% 98%;--muted:217.2 32.6% 17.5%;--muted-foreground:215 20.2% 65.1%;--accent:217.2 32.6% 17.5%;--accent-foreground:210 40% 98%;--border:217.2 32.6% 17.5%;--input:217.2 32.6% 17.5%;--ring:224.3 76.3% 48%;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="tw-config.js"></script>
-<style type="text/tailwindcss">
-@layer base{
-  *{@apply border-border}
-  html{scroll-behavior:smooth}
-  body{@apply bg-background text-foreground font-sans antialiased}
-}
-@layer components{
-  /* shadcn/ui component patterns, written as classes */
-  .btn{@apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50}
-  .btn-default{@apply btn bg-primary text-primary-foreground shadow hover:bg-primary/90}
-  .btn-outline{@apply btn border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground}
-  .btn-secondary{@apply btn bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80}
-  .btn-sm{@apply h-8 px-2.5 text-xs}
-  .card{@apply rounded-xl border bg-card text-card-foreground shadow-sm}
-  .card-header{@apply flex items-center gap-3 p-5 pb-3}
-  .card-title{@apply text-xl font-semibold leading-tight tracking-tight sm:text-2xl}
-  .card-content{@apply grid gap-3 p-5 pt-0 text-[15px] leading-relaxed text-card-foreground/90 [&_p]:max-w-prose}
-  .badge{@apply inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-semibold}
-  .badge-default{@apply badge border-transparent bg-primary text-primary-foreground shadow}
-  .badge-secondary{@apply badge border-transparent bg-secondary text-secondary-foreground}
-  .alert{@apply relative max-w-prose rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm}
-  .alert-title{@apply mb-1 font-semibold leading-none tracking-tight text-primary}
-  .tabs-list{@apply inline-flex h-9 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground}
-  .tabs-trigger{@apply inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow}
-  .mv{@apply whitespace-nowrap rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-foreground}
-  .demo{@apply btn-outline h-8 rounded-full border-primary/40 px-3.5 text-primary hover:bg-primary/10 hover:text-primary}
-  .demo::before{content:"\25B6\00a0";font-size:.7em}
-  .demo.on{@apply bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground}
-  .pad button{@apply btn-outline h-10 justify-center px-0 font-mono text-sm font-semibold active:bg-accent}
-  .tbl{@apply w-full text-sm}
-  .tbl th{@apply h-10 px-3 text-left font-medium text-muted-foreground}
-  .tbl td{@apply border-t p-3 align-top}
-  h3.sub{@apply mt-2 text-base font-semibold tracking-tight}
-}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<div class="sticky top-0 z-20 border-b bg-background/85 backdrop-blur" id="stage">
+<div class="sticky top-0 z-20 border-b bg-background/95 backdrop-blur" id="stage">
   <div class="mx-auto grid max-w-3xl gap-2 px-3 py-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="tabs-list" role="group" aria-label="View mode">
@@ -89,10 +57,41 @@
 
 <main class="mx-auto grid max-w-3xl gap-5 px-3 pb-16 pt-6 sm:px-4">
   <header class="grid gap-3 px-1">
-    <span class="badge-secondary w-fit font-sans">Interactive tutorial</span>
-    <h1 class="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">Solve the cube by understanding it</h1>
-    <p class="max-w-prose text-base text-muted-foreground">Six ideas replace thirty memorized algorithms. Every button below plays on the cube above. Switch to the 2D map any time to see all six sides at once, and use Step to go one move at a time.</p>
+    <div class="flex items-center justify-between gap-2"><span class="badge-secondary w-fit font-sans">Interactive tutorial</span><button type="button" class="btn-outline btn-sm hidden" id="installBtn">Install app</button></div>
+    <h1 class="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">Solve the cube, one step at a time</h1>
+    <p class="max-w-prose text-base text-muted-foreground">Scramble the cube, press one button, and a coach solves it in 8 short steps while explaining each move. Copy the moves on your own cube. The lessons below explain why it works.</p>
+    <p class="max-w-prose text-xs text-muted-foreground">On iPhone: Share, then Add to Home Screen, to install it as an app.</p>
   </header>
+
+  <section class="card" id="coach">
+    <div class="card-header"><span class="badge-default">Coach</span><h2 class="card-title">Solve it with me</h2></div>
+    <div class="card-content">
+      <ol class="grid max-w-prose list-none gap-1 p-0 text-[15px]">
+        <li><b>1.</b> Press <b>Scramble</b>. Copy the same moves on your real cube if you like.</li>
+        <li><b>2.</b> Press <b>Show next step</b>. It plays on the cube above, with the reason for every move.</li>
+        <li><b>3.</b> Use <b>Step</b> to go one move at a time, or <b>Play</b> to watch it all.</li>
+      </ol>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-outline" id="bScramble">Scramble</button>
+        <button type="button" class="btn-default" id="bCoach">Show next step</button>
+        <button type="button" class="btn-outline" id="bUndo">Undo my move</button>
+        <button type="button" class="btn-secondary" id="bSolved">Reset to solved</button>
+      </div>
+      <div id="scrambleBox" class="hidden flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <span class="font-medium">Scramble:</span><code class="mv whitespace-normal break-words" id="scrambleText"></code><button type="button" class="btn-outline btn-sm" id="bCopy">Copy</button>
+      </div>
+      <details class="rounded-lg border p-3 text-sm">
+        <summary class="cursor-pointer font-medium">Use my own scramble</summary>
+        <div class="mt-3 flex flex-wrap items-center gap-2"><input id="ownScramble" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" placeholder="R U R' F2 D L'" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="btn-default" id="bOwn">Use it</button></div>
+        <p class="mt-2 text-xs text-red-600" id="ownErr"></p>
+      </details>
+      <ol id="stageList" class="grid list-none grid-cols-2 gap-1.5 p-0 sm:grid-cols-4"></ol>
+      <div class="alert" id="stageInfo"></div>
+    </div>
+  </section>
+
+  <h2 class="px-1 pt-2 text-2xl font-bold tracking-tight">Why it works</h2>
+  <p class="-mt-3 max-w-prose px-1 text-sm text-muted-foreground">Optional. Short lessons on the ideas behind the coach, each with a demo.</p>
 
   <section class="card" id="s1">
     <div class="card-header"><span class="badge-secondary">1</span><h2 class="card-title">The 26 pieces</h2></div>
@@ -206,16 +205,8 @@
     </div>
   </section>
 
-  <section class="card" id="s10">
-    <div class="card-header"><span class="badge-secondary">10</span><h2 class="card-title">Playground</h2></div>
-    <div class="card-content">
-      <p>Scramble, then solve with the steps above. Use the 2D map to see which pieces are home. Use the pad in lesson 2 for moves.</p>
-      <div class="flex flex-wrap gap-2"><button type="button" class="btn-default" id="bScramble">Scramble</button><button type="button" class="btn-outline" id="bUndo">Undo my last move</button><button type="button" class="btn-secondary" id="bSolved">Reset to solved</button></div>
-    </div>
-  </section>
-
   <section class="card" id="s11">
-    <div class="card-header"><span class="badge-secondary">11</span><h2 class="card-title">What to remember</h2></div>
+    <div class="card-header"><span class="badge-secondary">10</span><h2 class="card-title">What to remember</h2></div>
     <div class="card-content">
       <div class="overflow-x-auto rounded-lg border"><table class="tbl">
         <thead><tr><th>Idea</th><th>Replaces</th></tr></thead>
@@ -235,6 +226,7 @@
 
 <script src="engine.js"></script>
 <script src="demos.js"></script>
+<script src="coach.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

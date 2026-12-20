@@ -229,6 +229,7 @@
   }
 
   var API = {
+    rotN: rotN,
     COLORS: COLORS, solved: solved, clone: clone, parse: parse, apply: apply, applyTok: applyTok, invert: invert, repeat: repeat,
     atHome: atHome, displaced: displaced, idAtHome: idAtHome, isSolvedAny: isSolvedAny, inLayer: inLayer,
     twist: twist, sameState: sameState, makeStart: makeStart, diffIds: diffIds, renderCube: renderCube, renderNet: renderNet, NET_W: NET_W, NET_H: NET_H

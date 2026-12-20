@@ -6,7 +6,7 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   var cubeG = $('#cubeG'), netG = $('#netG'), cap = $('#capText'), badge = $('#badge'), count = $('#count');
-  var S = { cube: E.solved(), ref: E.solved(), yaw: -0.62, pitch: 0.5, gap: 0, anim: null, focus: null,
+  var S = { loadTok: 0, scramble: '', cube: E.solved(), ref: E.solved(), yaw: -0.62, pitch: 0.5, gap: 0, anim: null, focus: null,
     demoId: null, steps: [], i: 0, playing: false, busy: false, speed: 1, mode: '3d', hist: [], loopLabel: '' };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,6 +48,7 @@
   // ---------- focus
   function resolveFocus(f) {
     if (!f) return null;
+    if (f.ids) return f.ids.slice();
     if (f.kind) return S.cube.cubies.filter(function (c) { return c.kind === f.kind; }).map(function (c) { return c.id; });
     if (f.home) return f.home.map(function (h) { return E.idAtHome(h); });
     if (f.homeWithCenters) { var h = f.homeWithCenters; return [E.idAtHome(h), E.idAtHome([h[0], 0, 0]), E.idAtHome([0, h[1], 0]), E.idAtHome([0, 0, h[2]])]; }
@@ -90,20 +91,21 @@
   function reset() {
     var demo = DEMOS[S.demoId];
     if (!demo) { S.cube = E.solved(); S.ref = E.solved(); S.focus = null; S.gap = 0; S.hist = []; draw(); return; }
-    var st = E.makeStart(demo.setup);
+    var st = demo.start ? { state: E.clone(demo.start), ref: E.clone(demo.start) } : E.makeStart(demo.setup);
     S.cube = st.state; S.ref = st.ref; S.i = 0; S.gap = 0;
     S.focus = resolveFocus(demo.focus || null);
     setCaption('<b>' + demo.title + '.</b> Press play, or step through one move at a time.', null, null);
-    draw(); syncButtons();
+    draw(); syncButtons(); renderStages();
   }
   async function loadDemo(id, autoplay) {
     S.playing = false;
     while (S.busy) await sleep(30);
+    var tok = ++S.loadTok;
     S.demoId = id; var demo = DEMOS[id];
     S.steps = buildSteps(demo); S.hist = [];
     reset();
     $$('.demo').forEach(function (b) { b.classList.toggle('on', b.dataset.demo === id); });
-    if (autoplay) { await sleep(350); play(); }
+    if (autoplay) { await sleep(350); if (tok === S.loadTok) play(); }
   }
   async function forward(manual) {
     if (S.busy || !S.demoId || S.i >= S.steps.length) return;
@@ -117,6 +119,7 @@
     }
     if (step.tok) { badge.textContent = step.tok.name; badge.style.display = 'inline-flex'; await animateTok(step.tok, beat.hint); }
     S.i++;
+    if (S.i >= S.steps.length) renderStages();
     count.textContent = S.i + '/' + S.steps.length;
     if (!step.first) setCaption(beat.text, step.tok, step);
     S.busy = false; syncButtons();
@@ -132,7 +135,7 @@
       var prev = S.steps[S.i - 1], g = applyBeatState(demo, prev.beat);
       setCaption(demo.beats[prev.beat].text, prev.tok, prev); await tweenGap(g);
     }
-    S.busy = false; syncButtons();
+    S.busy = false; syncButtons(); renderStages();
   }
   async function play() {
     if (!S.demoId || S.playing) return;
@@ -161,39 +164,78 @@
     for (var k = 0; k < toks.length; k++) { await animateTok(toks[k], false); S.hist.push(toks[k].name); }
     setCaption('<b>Free play.</b> Moves so far: ' + (S.hist.length ? S.hist.slice(-14).join(' ') : 'none') + '.', toks[toks.length - 1], null);
     count.textContent = '';
-    S.busy = false; syncButtons();
+    S.busy = false; syncButtons(); renderStages();
   }
-  function scramble() {
+  function scramble(custom) {
     S.playing = false; S.demoId = null; S.steps = []; S.i = 0; S.focus = null; S.gap = 0; S.hist = [];
     $$('.demo').forEach(function (b) { b.classList.remove('on'); });
     S.cube = E.solved(); var faces = 'UDLRFB', last = '', seq = [];
-    for (var i = 0; i < 22; i++) { var f; do { f = faces[Math.floor(Math.random() * 6)]; } while (f === last); last = f; seq.push(f + ['', "'", '2'][Math.floor(Math.random() * 3)]); }
-    E.apply(S.cube, seq.join(' '));
-    setCaption('<b>Scrambled.</b> Try the steps from the lessons. Use Undo to take back your moves.', null, null);
-    count.textContent = ''; badge.style.display = 'none'; draw(); syncButtons();
+    if (custom) seq = custom.trim().split(/\s+/); else for (var i = 0; i < 22; i++) { var f; do { f = faces[Math.floor(Math.random() * 6)]; } while (f === last); last = f; seq.push(f + ['', "'", '2'][Math.floor(Math.random() * 3)]); }
+    S.scramble = seq.join(' ');
+    E.apply(S.cube, S.scramble);
+    $('#scrambleText').textContent = S.scramble; $('#scrambleBox').classList.remove('hidden'); $('#scrambleBox').classList.add('flex');
+    setCaption('<b>Scrambled.</b> Press <b>Show next step</b> and the coach will solve it one step at a time.', null, null);
+    count.textContent = ''; badge.style.display = 'none'; draw(); syncButtons(); renderStages();
   }
   async function undoOne() {
     if (S.busy || !S.hist.length || S.demoId) return;
     var m = S.hist.pop(); S.busy = true;
     await animateTok(E.parse(E.invert(m))[0], false);
     setCaption('<b>Free play.</b> Moves so far: ' + (S.hist.length ? S.hist.slice(-14).join(' ') : 'none') + '.', null, null);
-    S.busy = false;
+    S.busy = false; renderStages();
+  }
+
+  // ---------- coach
+  var NAMES = null;
+  function renderStages() {
+    if (!window.Coach) return;
+    var cur = Coach.currentStage(S.cube), ul = $('#stageList');
+    ul.innerHTML = Coach.STAGES.map(function (st, k) {
+      var cls = k < cur ? 'bg-primary text-primary-foreground' : k === cur ? 'bg-background ring-2 ring-primary text-foreground' : 'bg-muted text-muted-foreground';
+      return '<li class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium ' + cls + '"><span class="font-mono text-xs">' + (k < cur ? '\u2713' : (k + 1)) + '</span>' + st.name + '</li>';
+    }).join('');
+    var info = $('#stageInfo'), btn = $('#bCoach');
+    if (cur >= 8) { info.innerHTML = '<div class="alert-title">Solved</div>Every piece is home. Scramble again to practice.'; btn.disabled = true; btn.textContent = 'Solved'; }
+    else { var st = Coach.STAGES[cur]; info.innerHTML = '<div class="alert-title">Next: ' + (cur + 1) + '. ' + st.name + '</div>' + st.goal + ' <span class="text-muted-foreground">' + st.why + '</span>'; btn.disabled = false; btn.textContent = 'Show step ' + (cur + 1) + ': ' + st.name; }
+  }
+  async function coachNext() {
+    S.playing = false;
+    while (S.busy) await sleep(30);
+    var plan;
+    try { plan = Coach.planNext(S.cube); } catch (e) { setCaption('<b>The coach got stuck.</b> Press Reset and try another scramble.', null, null); return; }
+    if (!plan) return;
+    var beats = [{ alg: '', text: '<b>Step ' + (plan.stage + 1) + ': ' + plan.title + '.</b> ' + plan.goal + ' ' + plan.why }].concat(plan.beats);
+    DEMOS.__coach = { title: 'Step ' + (plan.stage + 1) + ': ' + plan.title, beats: beats, start: E.clone(S.cube) };
+    loadDemo('__coach', true);
+  }
+  function useOwn() {
+    var v = $('#ownScramble').value.trim(), err = $('#ownErr');
+    if (!/^([UDLRFB][2']?\s*)+$/.test(v)) { err.textContent = "Use only U D L R F B, with ' or 2 after a letter. Example: R U R' F2"; return; }
+    err.textContent = ''; scramble(v);
+  }
+  function copyScramble() {
+    var t = S.scramble, b = $('#bCopy');
+    function ok() { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); }
+    try { navigator.clipboard.writeText(t).then(ok, function () { b.textContent = 'Select and copy'; }); } catch (e) { b.textContent = 'Select and copy'; }
   }
 
   // ---------- wiring
   $$('.demo').forEach(function (b) { b.addEventListener('click', function () { loadDemo(b.dataset.demo, true); }); });
   $$('[data-mv]').forEach(function (b) { b.addEventListener('click', function () { perform(b.dataset.mv); }); });
-  $('#bPlay').addEventListener('click', function () { S.playing ? pause() : play(); });
-  $('#bNext').addEventListener('click', function () { pause(); forward(true); });
-  $('#bPrev').addEventListener('click', function () { pause(); back(); });
+  $('#bPlay').addEventListener('click', function () { S.loadTok++; S.playing ? pause() : play(); });
+  $('#bNext').addEventListener('click', function () { S.loadTok++; pause(); forward(true); });
+  $('#bPrev').addEventListener('click', function () { S.loadTok++; pause(); back(); });
   $('#bRestart').addEventListener('click', async function () { S.playing = false; while (S.busy) await sleep(30); reset(); });
   $('#speed').addEventListener('input', function (e) { S.speed = +e.target.value; });
-  $('#bScramble').addEventListener('click', scramble);
+  $('#bScramble').addEventListener('click', function () { scramble(); });
+  $('#bCoach').addEventListener('click', coachNext);
+  $('#bOwn').addEventListener('click', useOwn);
+  $('#bCopy').addEventListener('click', copyScramble);
   $('#bUndo').addEventListener('click', undoOne);
   $('#bSolved').addEventListener('click', function () {
     S.playing = false; S.demoId = null; S.steps = []; S.hist = []; S.focus = null; S.gap = 0; S.cube = E.solved();
     $$('.demo').forEach(function (b) { b.classList.remove('on'); });
-    setCaption('<b>Solved cube.</b> Pick a lesson or play freely.', null, null); badge.style.display = 'none'; draw(); syncButtons();
+    setCaption('<b>Solved cube.</b> Press Scramble to practice, or pick a lesson.', null, null); badge.style.display = 'none'; $('#scrambleBox').classList.add('hidden'); draw(); syncButtons(); renderStages();
   });
 
   function setMode(m) {
@@ -224,8 +266,17 @@
   var saved = 'ontouchstart' in window ? '3d' : '3d';
   try { saved = localStorage.getItem('cubeMode') || saved; } catch (e) {}
   setMode(saved === '2d' ? '2d' : '3d');
-  setCaption('<b>Welcome.</b> Pick any lesson below and press its button. The demo plays right here.', null, null);
-  badge.style.display = 'none';
-  syncButtons();
+  loadDemo('pieces', false).then(function () {
+    setCaption('<b>Start here.</b> Press <b>Scramble</b> in the Coach card, then <b>Show next step</b>. Or press Play to see how the pieces work.', null, null);
+    $('#count').textContent = '';
+  });
+  renderStages();
+
+  // install button + service worker (service workers are refused in some sandboxes, so this is best effort)
+  var deferred = null, ib = $('#installBtn');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ib.classList.remove('hidden'); });
+  ib.addEventListener('click', function () { if (deferred) { deferred.prompt(); deferred = null; ib.classList.add('hidden'); } });
+  window.addEventListener('appinstalled', function () { ib.classList.add('hidden'); });
+  try { if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
   window.__cube = { S: S, loadDemo: loadDemo, perform: perform, setMode: setMode, scramble: scramble };
 })();

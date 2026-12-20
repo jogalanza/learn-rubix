@@ -1,0 +1,11 @@
+{
+  "name": "learn-rubix",
+  "private": true,
+  "description": "Interactive Rubik's cube tutorial and coach (PWA)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o styles.css --minify",
+    "icons": "node make-icons.js",
+    "test": "node tests.js"
+  },
+  "devDependencies": { "tailwindcss": "3.4.17" }
+}

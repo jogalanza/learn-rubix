@@ -25,4 +25,19 @@ t('twist loop solves 300 random twisted-corner cubes',()=>{
     let ok=false;for(let k=0;k<4;k++){if(C.sameState(s,ref)){ok=true;break}C.apply(s,'U')}assert.ok(ok,'trial '+n)}});
 t('net maps all 54 stickers to distinct cells',()=>{const s=C.solved();const out=C.renderNet(s);assert.equal((out.match(/<rect/g)||[]).length,54)});
 t('3D render culls hidden faces and draws stickers',()=>{const out=C.renderCube(C.solved(),{yaw:-0.62,pitch:0.5});assert.ok((out.match(/<polygon/g)||[]).length>=54+27)});
+
+// ---- coach and PWA
+const Coach=require('./coach.js'),fs=require('fs');
+function rscr(n){const f='UDLRFB';let last='',a=[];for(let i=0;i<n;i++){let x;do{x=f[Math.floor(Math.random()*6)]}while(x===last);last=x;a.push(x+['',"'",'2'][Math.floor(Math.random()*3)])}return a.join(' ')}
+t('coach solves 400 random scrambles (some with the cube turned) and its beats replay exactly',()=>{
+  for(let i=0;i<400;i++){const s=C.solved();C.apply(s,rscr(i%6==0?2:25));if(i%3==0)C.apply(s,['x','y2',"z'",'x2 y'][i%4]);
+    const plans=Coach.solveAll(s),last=plans.length?plans[plans.length-1].end:s;
+    assert.ok(C.isSolvedAny(last)&&Coach.currentStage(last)===8,'scramble '+i);
+    const sim=C.clone(s);plans.forEach(p=>p.beats.forEach(b=>{if(b.alg)C.apply(sim,b.alg)}));assert.ok(C.sameState(sim,last),'replay '+i)}});
+t('coach reports 8 stages and a solved cube has none left',()=>{assert.equal(Coach.STAGES.length,8);assert.equal(Coach.planNext(C.solved()),null)});
+t('every stage of one scramble is complete when its plan ends',()=>{const s=C.apply(C.solved(),rscr(25));let cur=s;for(let k=0;k<8;k++){const p=Coach.planNext(cur);if(!p)break;assert.ok(Coach.done(p.end,p.stage),'stage '+p.stage);cur=p.end}});
+t('manifest is valid and its icons exist',()=>{const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.equal(m.display,'standalone');assert.ok(m.icons.length>=3);m.icons.forEach(i=>assert.ok(fs.existsSync(i.src),i.src))});
+t('service worker precaches only files that exist',()=>{const sw=fs.readFileSync('sw.js','utf8');const list=eval(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1]);list.forEach(f=>{if(f!=='./')assert.ok(fs.existsSync(f),f)})});
+t('page links manifest, local stylesheet and coach script',()=>{const h=fs.readFileSync('index.html','utf8');for(const x of ['manifest.webmanifest','styles.css','coach.js','apple-touch-icon'])assert.ok(h.includes(x),x);assert.ok(!h.includes('cdn.tailwindcss.com'))});
+
 console.log('\n'+pass+' passed, '+fail+' failed');process.exit(fail?1:0);

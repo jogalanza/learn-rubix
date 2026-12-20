@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base{
+  *{@apply border-border}
+  html{scroll-behavior:smooth}
+  body{@apply bg-background text-foreground font-sans antialiased}
+}
+@layer components{
+  /* shadcn/ui component patterns, written as classes */
+  .btn{@apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50}
+  .btn-default{@apply btn bg-primary text-primary-foreground shadow hover:bg-primary/90}
+  .btn-outline{@apply btn border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground}
+  .btn-secondary{@apply btn bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80}
+  .btn-sm{@apply h-8 px-2.5 text-xs}
+  .card{@apply rounded-xl border bg-card text-card-foreground shadow-sm}
+  .card-header{@apply flex items-center gap-3 p-5 pb-3}
+  .card-title{@apply text-xl font-semibold leading-tight tracking-tight sm:text-2xl}
+  .card-content{@apply grid gap-3 p-5 pt-0 text-[15px] leading-relaxed text-card-foreground/90 [&_p]:max-w-prose}
+  .badge{@apply inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-semibold}
+  .badge-default{@apply badge border-transparent bg-primary text-primary-foreground shadow}
+  .badge-secondary{@apply badge border-transparent bg-secondary text-secondary-foreground}
+  .alert{@apply relative max-w-prose rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm}
+  .alert-title{@apply mb-1 font-semibold leading-none tracking-tight text-primary}
+  .tabs-list{@apply inline-flex h-9 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground}
+  .tabs-trigger{@apply inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow}
+  .mv{@apply whitespace-nowrap rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-foreground}
+  .demo{@apply btn-outline h-8 rounded-full border-primary/40 px-3.5 text-primary hover:bg-primary/10 hover:text-primary}
+  .demo::before{content:"\25B6\00a0";font-size:.7em}
+  .demo.on{@apply bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground}
+  .pad button{@apply btn-outline h-10 justify-center px-0 font-mono text-sm font-semibold active:bg-accent}
+  .tbl{@apply w-full text-sm}
+  .tbl th{@apply h-10 px-3 text-left font-medium text-muted-foreground}
+  .tbl td{@apply border-t p-3 align-top}
+  h3.sub{@apply mt-2 text-base font-semibold tracking-tight}
+}
