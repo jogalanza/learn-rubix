@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's cube by principles</title>
+<meta name="claude:search" content="Interactive 3x3 Rubik's cube tutorial with an animated 3D SVG cube and a flat 2D map showing all six sides. Each lesson plays a short animation and explains the idea behind the moves (pieces and homes, undo, loops, triggers, setup and undo) so you can solve layer by layer without memorizing algorithms. Includes a free-play move pad. Also known as a speedcubing beginner method guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: sticky stage with the cube on top, lessons scroll beneath. Cool slate neutrals, blue accent. */
+:root{--bg:#eef1f6;--card:#ffffff;--ink:#141a26;--muted:#556074;--line:#d5dbe6;--accent:#2457e6;--accent-ink:#ffffff;--soft:#e3eafd;--stage:#e4e9f2;--code:#eaf0ff;
+--display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f131b;--card:#171d29;--ink:#e8ecf4;--muted:#9aa5b9;--line:#2a3345;--accent:#7a9dff;--accent-ink:#0b1020;--soft:#1e2a4a;--stage:#131925;--code:#1f2a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f131b;--card:#171d29;--ink:#e8ecf4;--muted:#9aa5b9;--line:#2a3345;--accent:#7a9dff;--accent-ink:#0b1020;--soft:#1e2a4a;--stage:#131925;--code:#1f2a45;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.12;margin:0}
+code,.mv{font-family:var(--mono);font-weight:600;background:var(--code);padding:.05em .4em;border-radius:6px;font-size:.92em;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{position:sticky;top:0;z-index:10;background:var(--stage);border-bottom:1px solid var(--line);padding:6px 12px 8px}
+.stage-in{max-width:760px;margin:0 auto;display:grid;gap:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;padding:5px 10px;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.mini{display:flex;gap:6px}
+.mini button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font-size:12px}
+.views{height:clamp(150px,25vh,290px);position:relative}
+.views svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#net{cursor:default;touch-action:auto}
+.caption{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;min-height:4.4em}#capText{flex:1}
+.badge{font:700 22px/1 var(--mono);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 8px;min-width:2.2em;text-align:center}
+#capText{font-size:14px;line-height:1.35;max-height:5.4em;overflow:auto}
+.meta{font:600 12px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+.ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 9px;font-weight:600;font-size:13px}
+.ctrl button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:64px}
+.ctrl button:disabled{opacity:.4;cursor:default}
+.ctrl label{margin-left:auto;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.ctrl .sp{display:none}@media (min-width:480px){.ctrl .sp{display:inline}}.ctrl input[type=range]{width:64px;accent-color:var(--accent)}
+</style>
+<div class="stage" id="stage">
+  <div class="stage-in">
+    <div class="bar">
+      <div class="seg" role="group" aria-label="View mode">
+        <button type="button" data-mode="3d" aria-pressed="true">3D cube</button>
+        <button type="button" data-mode="2d" aria-pressed="false">2D map, all sides</button>
+      </div>
+      <div class="mini" id="viewBtns">
+        <button type="button" id="vReset">Reset</button>
+        <button type="button" id="vBack">Back side</button>
+        <button type="button" id="vUnder">Below</button>
+      </div>
+    </div>
+    <div class="views">
+      <svg id="cube" viewBox="-190 -185 380 370" role="img" aria-label="3D Rubik's cube. Drag to rotate."><g id="cubeG"></g></svg>
+      <svg id="net" viewBox="-4 -4 176 133" role="img" aria-label="Flat map of all six faces" style="display:none"><g id="netG"></g></svg>
+    </div>
+    <div class="caption" aria-live="polite">
+      <div class="badge" id="badge">R</div>
+      <div id="capText"></div>
+      <div class="meta"><span id="count"></span><br><span id="loopLabel"></span></div>
+    </div>
+    <div class="ctrl">
+      <button type="button" id="bRestart" title="Back to the start of this demo">Restart</button>
+      <button type="button" id="bPrev" aria-label="Previous move">&lsaquo; Step</button>
+      <button type="button" id="bPlay" class="primary">Play</button>
+      <button type="button" id="bNext" aria-label="Next move">Step &rsaquo;</button>
+      <label for="speed"><span class="sp">Speed</span> <input id="speed" type="range" min="0.5" max="3" step="0.25" value="1"></label>
+    </div>
+  </div>
+</div>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:20px 16px 64px;display:grid;gap:22px}
+.hero h1{font-size:clamp(30px,7vw,46px);font-weight:800;letter-spacing:-.02em}
+.hero p{color:var(--muted);margin:10px 0 0;max-width:60ch}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;display:grid;gap:12px}
+section.card h2{font-size:clamp(22px,5vw,28px);font-weight:800;display:flex;gap:10px;align-items:baseline}
+section.card h2 .n{font:600 14px var(--mono);color:var(--accent);background:var(--soft);border-radius:8px;padding:3px 8px;flex:none}
+section.card h3{font-size:18px;font-weight:600;margin-top:4px}
+section.card p{margin:0;max-width:65ch}
+ul.tight{margin:0;padding-left:20px;display:grid;gap:4px;max-width:65ch}
+.demos{display:flex;flex-wrap:wrap;gap:8px}
+.demo{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px}
+.demo::before{content:"\25B6\00a0"}
+.demo.on{background:var(--accent);color:var(--accent-ink)}
+.idea{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;max-width:65ch}
+.idea b{font-family:var(--display)}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 0;font:600 15px var(--mono)}
+.pad button:active{background:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:13px;color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.fine{font-size:14px;color:var(--muted)}
+</style>
+<main>
+  <div class="hero">
+    <h1>Solve the cube by understanding it</h1>
+    <p>Six ideas replace thirty memorized algorithms. Every button below plays on the cube above. Switch to the 2D map any time to see all six sides at once, and use Step to go one move at a time.</p>
+  </div>
+
+  <section class="card" id="s1">
+    <h2><span class="n">1</span>The 26 pieces</h2>
+    <p>Only three kinds of piece exist: <b>6 centers</b> (one color), <b>12 edges</b> (two colors) and <b>8 corners</b> (three colors). The centers never move relative to each other, so they tell you what color each face should be. You always solve <em>around</em> the centers.</p>
+    <p class="fine">With white on top and green facing you, red is on the right. Opposites: white–yellow, green–blue, red–orange.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="pieces">Show the pieces</button></div>
+  </section>
+
+  <section class="card" id="s2">
+    <h2><span class="n">2</span>Notation: one letter per face</h2>
+    <p><span class="mv">U</span> up, <span class="mv">D</span> down, <span class="mv">L</span> left, <span class="mv">R</span> right, <span class="mv">F</span> front, <span class="mv">B</span> back. A plain letter is a <b>clockwise</b> quarter turn <em>as you look straight at that face</em>. <span class="mv">R'</span> (say “R prime”) is counter-clockwise. <span class="mv">R2</span> is a half turn.</p>
+    <p>The letters <span class="mv">x</span>, <span class="mv">y</span>, <span class="mv">z</span> turn the <em>whole cube</em> like R, U and F. They only change your viewpoint.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="notation">Every face letter</button><button type="button" class="demo" data-demo="rotations">Whole-cube turns</button></div>
+    <p class="fine">Try it yourself:</p>
+    <div class="pad" aria-label="Move pad">
+      <button type="button" data-mv="U">U</button><button type="button" data-mv="D">D</button><button type="button" data-mv="L">L</button><button type="button" data-mv="R">R</button><button type="button" data-mv="F">F</button><button type="button" data-mv="B">B</button>
+      <button type="button" data-mv="U'">U'</button><button type="button" data-mv="D'">D'</button><button type="button" data-mv="L'">L'</button><button type="button" data-mv="R'">R'</button><button type="button" data-mv="F'">F'</button><button type="button" data-mv="B'">B'</button>
+      <button type="button" data-mv="U2">U2</button><button type="button" data-mv="D2">D2</button><button type="button" data-mv="L2">L2</button><button type="button" data-mv="R2">R2</button><button type="button" data-mv="F2">F2</button><button type="button" data-mv="B2">B2</button>
+      <button type="button" data-mv="x">x</button><button type="button" data-mv="y">y</button><button type="button" data-mv="z">z</button><button type="button" data-mv="x'">x'</button><button type="button" data-mv="y'">y'</button><button type="button" data-mv="z'">z'</button>
+    </div>
+  </section>
+
+  <section class="card" id="s3">
+    <h2><span class="n">3</span>Idea one: every piece has a home</h2>
+    <p>A piece belongs where its colors match the surrounding centers. The corner with white, red and green belongs where the white, red and green centers meet. Solving means sending each piece home with the right twist, <b>without kicking out the pieces already home</b>.</p>
+    <div class="idea"><b>Rule of thumb.</b> Ignore the pattern of the whole cube. Pick one piece, read its colors, find its home.</div>
+    <div class="demos"><button type="button" class="demo" data-demo="home">Find a corner's home</button></div>
+  </section>
+
+  <section class="card" id="s4">
+    <h2><span class="n">4</span>Idea two: undo and loops</h2>
+    <p>Any move can be undone. To undo a sequence, <b>reverse the order and flip every turn</b>. So you can never ruin the cube beyond repair, and you never need a separate “reverse” recipe.</p>
+    <p>Repeat any sequence long enough and you land back where you began. <span class="mv">R</span> takes 4 repeats. <span class="mv">R U R' U'</span> takes 6. A loop that passes through the solved state means <b>“repeat until it looks right”</b> is not luck; it is guaranteed.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="undo">Undo a sequence</button><button type="button" class="demo" data-demo="loop">Watch a 6-step loop</button></div>
+  </section>
+
+  <section class="card" id="s5">
+    <h2><span class="n">5</span>Idea three: setup, trigger, undo</h2>
+    <p>One face turn moves up to 8 pieces, so it wrecks solved work. The fix: do a turn <b>A</b>, then a turn <b>B</b> that moves different pieces, then undo both: <span class="mv">A B A' B'</span>. Only pieces that both turns touched end up changed. <span class="mv">R U R' U'</span> changes just 7 of 26 pieces. This is the <b>trigger</b>, a precise little tool.</p>
+    <p>To aim the trigger elsewhere, wrap it: do a <b>setup</b> turn, run the trigger, then undo the setup. Almost every recipe in this tutorial is a trigger, a setup, or a mirror of one.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="conj">Setup, trigger, undo</button></div>
+  </section>
+
+  <section class="card" id="s6">
+    <h2><span class="n">6</span>Step one: the white cross</h2>
+    <p>Hold white on top. Build a cross of four white edges, each side color matching its center. No recipe needed. Use the home rule: look at an edge’s two colors, find the slot between those centers.</p>
+    <ul class="tight">
+      <li>Edge on the bottom with white down: turn the bottom until its side color sits under the matching center, then turn that face twice.</li>
+      <li>Edge in the middle layer: turn the face that lifts the white up.</li>
+      <li>Never turn a face carrying a finished cross edge unless you will undo it (idea three).</li>
+    </ul>
+    <div class="demos"><button type="button" class="demo" data-demo="crossA">From the bottom</button><button type="button" class="demo" data-demo="crossB">From the middle</button></div>
+  </section>
+
+  <section class="card" id="s7">
+    <h2><span class="n">7</span>Step two: the white corners</h2>
+    <p>Rotate the cube (<span class="mv">y</span>) so the empty corner slot is at the front-right. Move the white corner it needs <b>directly below the slot</b>. Now repeat <span class="mv">R' D' R D</span>.</p>
+    <div class="idea"><b>Why it works.</b> This trigger is a loop of exactly 6. Only that slot corner and some pieces below it ever move, so the white pieces you already placed stay put. The loop passes through “white on top, solved”. If the white sticker faces right you need 1 repeat, down 3, front 5.</div>
+    <div class="demos">
+      <button type="button" class="demo" data-demo="corner1">White right: 1×</button>
+      <button type="button" class="demo" data-demo="corner3">White down: 3×</button>
+      <button type="button" class="demo" data-demo="corner5">White front: 5×</button>
+    </div>
+    <p class="fine">Recipes describe positions relative to you, so rotate the cube instead of learning four versions.</p>
+  </section>
+
+  <section class="card" id="s8">
+    <h2><span class="n">8</span>Step three: the middle layer</h2>
+    <p>Flip the cube so the finished white layer is on the bottom (<span class="mv">x2</span>). Now find a top-layer edge with <b>no yellow</b>. Turn the top until its front color matches the front center. Look at its top color: it names the side it goes to.</p>
+    <ul class="tight">
+      <li>Goes right: <span class="mv">U R U' R'</span> then <span class="mv">U' F' U F</span>.</li>
+      <li>Goes left: the mirror image. Swap R and L and flip every prime.</li>
+    </ul>
+    <div class="idea"><b>Mirror trick.</b> You memorize one side. A left-handed version is the same recipe in a mirror: swap every <span class="mv">R</span> with <span class="mv">L</span> and flip every prime.</div>
+    <p class="fine">An edge stuck in the middle in the wrong place? Insert any top edge into that slot with the recipe. That pushes the stuck one out to the top.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="flip">Flip the cube</button><button type="button" class="demo" data-demo="midR">Edge goes right</button><button type="button" class="demo" data-demo="midL">Edge goes left</button></div>
+  </section>
+
+  <section class="card" id="s9">
+    <h2><span class="n">9</span>Step four: the last layer</h2>
+    <p>Two layers are done. Solve the top layer with four sub-goals, each touching almost nothing else, which is exactly what triggers are for.</p>
+    <h3>a) Yellow cross</h3>
+    <p>Run <span class="mv">F R U R' U' F'</span> (the trigger wrapped in a setup). From a dot, make an L; put the L at back-left; then a line; hold it left-to-right; then a cross.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="ycross">Dot to cross</button></div>
+    <h3>b) Put corners in their slots</h3>
+    <p>Find a corner already in its right slot and hold it at front-right-top (turn the cube). Run the 3-cycle <span class="mv">U R U' L' U R' U' L</span>. It rotates the other three corners and leaves that one alone. Twice gives the other direction. If none is right, run it once anywhere.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="corners3">3-cycle corners</button></div>
+    <h3>c) Twist the corners</h3>
+    <p>Corners are in the right slots but yellow faces sideways. Reuse step 7’s loop: aim one corner at front-right-top and repeat <span class="mv">R' D' R D</span> in pairs until yellow is up. The layers below look scrambled, ignore them. Turn <b>only U</b> to bring the next corner. At the end, line up the top.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="twist">Twist demo</button></div>
+    <h3>d) Cycle the last edges</h3>
+    <p>Put the correct edge at the back and run the edge 3-cycle <span class="mv">R U' R U R U R U' R' U' R2</span>. Twice goes the other way. Still long? You only ever need it as “rotate three edges”.</p>
+    <div class="demos"><button type="button" class="demo" data-demo="edges3">3-cycle edges</button></div>
+  </section>
+
+  <section class="card" id="s10">
+    <h2><span class="n">10</span>Playground</h2>
+    <p>Scramble, then solve with the steps above. Use the 2D map to see which pieces are home. Use the pad in lesson 2 for moves.</p>
+    <div class="row"><button type="button" id="bScramble">Scramble</button><button type="button" id="bUndo">Undo my last move</button><button type="button" id="bSolved">Reset to solved</button></div>
+  </section>
+
+  <section class="card" id="s11">
+    <h2><span class="n">11</span>What to remember</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Idea</th><th>Replaces</th></tr></thead>
+      <tbody>
+        <tr><td>Pieces have homes set by the centers</td><td>Memorizing patterns</td></tr>
+        <tr><td>Undo = reverse order, flip each turn</td><td>A reverse recipe for everything</td></tr>
+        <tr><td>Loops come back around, so repeat until it looks right</td><td>Counting repeats blindly</td></tr>
+        <tr><td>Trigger A B A' B' touches few pieces</td><td>Worrying about wrecking solved work</td></tr>
+        <tr><td>Setup, trigger, undo aims it anywhere</td><td>Separate recipes per position</td></tr>
+        <tr><td>Rotate the cube and mirror left-right</td><td>Four or eight copies of every recipe</td></tr>
+      </tbody>
+    </table></div>
+    <p class="fine">Four tools cover everything here: the trigger loop, the middle-edge pair, the yellow-cross wrapper, and the two 3-cycles. Practice slowly: speed comes after the ideas click.</p>
+  </section>
+</main>
+
+<script src="engine.js"></script>
+<script src="demos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
