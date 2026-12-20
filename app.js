@@ -76,7 +76,7 @@
   function setCaption(html, tok, step) {
     cap.innerHTML = html;
     badge.textContent = tok ? tok.name : '';
-    badge.style.display = tok ? 'block' : 'none';
+    badge.style.display = tok ? 'inline-flex' : 'none';
     var d = DEMOS[S.demoId];
     count.textContent = d ? (S.i + '/' + S.steps.length) : '';
     var lab = $('#loopLabel');
@@ -115,7 +115,7 @@
       await tweenGap(g);
       if (!manual && S.playing) await sleep(reduce ? 50 : Math.min(4200, 700 + beat.text.replace(/<[^>]+>/g, '').length * 22) / S.speed);
     }
-    if (step.tok) { badge.textContent = step.tok.name; badge.style.display = 'block'; await animateTok(step.tok, beat.hint); }
+    if (step.tok) { badge.textContent = step.tok.name; badge.style.display = 'inline-flex'; await animateTok(step.tok, beat.hint); }
     S.i++;
     count.textContent = S.i + '/' + S.steps.length;
     if (!step.first) setCaption(beat.text, step.tok, step);

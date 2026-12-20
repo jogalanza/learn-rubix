@@ -153,7 +153,7 @@
         var depth = Math.pow(ctr[0], 2) + Math.pow(ctr[1], 2) + Math.pow(D - ctr[2], 2);
         var light = Math.max(0, vn[0] * 0.25 + vn[1] * 0.7 + vn[2] * 0.65);
         var f = 0.62 + 0.38 * Math.min(1, light);
-        var op = dim ? 0.16 : 1;
+        var op = dim ? 0.22 : 1;
         var body = '<polygon points="' + poly(0.5, 0.5) + '" fill="' + shade('#1b1d23', 0.6 + 0.4 * f) + '" stroke="#0a0b0e" stroke-width="1.2" stroke-linejoin="round"' + (dim ? ' opacity="' + op + '"' : '') + '/>';
         var out = body;
         if (sticker) {
